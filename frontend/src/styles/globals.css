@@ -1,0 +1,1084 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* ---------- Base ---------- */
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  background-color: var(--color-midnight);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  /* Prevents iOS "rubber band" scroll from revealing empty space above. */
+  overscroll-behavior-y: none;
+  background-color: var(--color-midnight);
+  color: var(--color-blush);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(217, 121, 168, 0.4);
+  color: var(--color-glow-white);
+}
+
+/* ---------- Stage & scenes ---------- */
+
+.stage {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.scene {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Tighter gap on mobile so all three elements sit comfortably on one screen */
+  gap: clamp(1rem, 3.2vh, 2.5rem);
+  width: 100%;
+  min-height: 100dvh;
+  /* Smaller horizontal padding on mobile = more room for the envelope */
+  padding: clamp(1.25rem, 4vw, 4rem) clamp(1rem, 4vw, 3rem);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.scene--intro {
+  cursor: pointer;
+}
+
+.scene--letter {
+  justify-content: flex-start;
+  /* Extra top padding so the small reading-heart has breathing room above */
+  padding: clamp(2rem, 7vh, 5rem) clamp(0.75rem, 4vw, 2.5rem);
+  overflow-y: auto;
+  /* Smooth momentum scroll on iOS */
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Typography helpers ---------- */
+
+.display-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  background-image: linear-gradient(
+    168deg,
+    var(--color-glow-white) 8%,
+    var(--color-blush) 38%,
+    var(--color-rose) 62%,
+    var(--color-champagne) 96%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow:
+    0 0 32px rgba(243, 187, 209, 0.28),
+    0 0 72px rgba(141, 55, 108, 0.3);
+  filter: drop-shadow(0 6px 24px rgba(8, 4, 13, 0.55));
+}
+
+/* Mobile-first title: starts bigger on narrow phones so it fills the sky. */
+.title-greeting {
+  font-size: clamp(2.75rem, 11.5vw, 6.25rem);
+}
+
+.support-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  /* Slightly larger floor so it's readable at 360px wide */
+  font-size: clamp(1.1rem, 3.8vw, 1.7rem);
+  line-height: 1.5;
+  color: var(--color-blush);
+  text-wrap: balance;
+  /* Prevent orphans that waste vertical space on small screens */
+  max-width: 32ch;
+}
+
+.instruction-text {
+  /* Minimum 0.9rem = readable on any phone without pinch-zoom */
+  font-size: clamp(0.9rem, 2.8vw, 1rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-rose);
+}
+
+.gold-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: min(20rem, 72vw);
+  color: var(--color-champagne);
+}
+
+.gold-rule::before,
+.gold-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(232, 198, 139, 0.65),
+    transparent
+  );
+}
+
+/* ---------- Ambient background ---------- */
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ── Layer 1: uploaded pink midnight sky ───────────────────────────── */
+.bg-photo {
+  z-index: 0;
+  background-color: var(--color-midnight);
+  /* SVG fallback ships with the project so the sky is always visible.
+     Drop midnight-sky.jpg into public/backgrounds/ to use the real photo — the
+     browser will prefer the JPEG automatically via the CSS fallback stack. */
+  background-image:
+    url("/backgrounds/midnight-sky.jpg"),
+    url("/backgrounds/midnight-sky.svg");
+  background-repeat: no-repeat;
+  /* Portrait phones: shift focus up to keep the pink cloud band visible. */
+  background-position: center 28%;
+  background-size: cover;
+  /* Scale-up reserves room for cloud drift layers on all viewport sizes. */
+  transform: scale(1.08);
+  transform-origin: center 28%;
+}
+
+/* Wider screens — revert toward natural centre framing */
+@media (min-width: 768px) {
+  .bg-photo {
+    background-position: center 34%;
+    transform-origin: center 34%;
+  }
+}
+
+@media (min-width: 1200px) {
+  .bg-photo {
+    background-position: center 38%;
+    transform-origin: center 38%;
+  }
+}
+
+/* ── Layer 2: parallax cloud drift ────────────────────────────────── */
+/* Each cloud blob is a blurred gradient whose shape loosely mirrors the
+   pink/magenta cloud masses in the photo.  Three speeds create depth. */
+.bg-clouds {
+  z-index: 1;
+  overflow: hidden;
+}
+
+.bg-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  /* translate3d keeps compositing on the GPU */
+  will-change: transform;
+}
+
+/* Slow layer — large diffuse mass, bottom-left to mid */
+.bg-cloud--slow {
+  bottom: 2%;
+  left: -18%;
+  width: 95vw;
+  height: 42vh;
+  background: radial-gradient(
+    ellipse 70% 55% at 36% 60%,
+    rgba(233, 79, 168, 0.18),
+    rgba(154, 108, 199, 0.08) 52%,
+    transparent 72%
+  );
+  filter: blur(44px);
+  animation: cloud-drift-slow 70s linear infinite;
+}
+
+/* Mid layer — right-side cloud bank */
+.bg-cloud--mid {
+  top: 24%;
+  right: -22%;
+  width: 80vw;
+  height: 36vh;
+  background: radial-gradient(
+    ellipse 60% 50% at 62% 44%,
+    rgba(217, 121, 168, 0.22),
+    rgba(73, 35, 79, 0.1) 54%,
+    transparent 74%
+  );
+  filter: blur(52px);
+  animation: cloud-drift-mid 50s linear infinite;
+}
+
+/* Fast layer — upper-mid wisp */
+.bg-cloud--fast {
+  top: 10%;
+  left: 14%;
+  width: 70vw;
+  height: 28vh;
+  background: radial-gradient(
+    ellipse 55% 45% at 50% 42%,
+    rgba(243, 187, 209, 0.14),
+    rgba(141, 55, 108, 0.06) 56%,
+    transparent 76%
+  );
+  filter: blur(60px);
+  animation: cloud-drift-fast 36s linear infinite;
+}
+
+@keyframes cloud-drift-slow {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-8vw, -2vh, 0); }
+}
+
+@keyframes cloud-drift-mid {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-11vw, 1.5vh, 0); }
+}
+
+@keyframes cloud-drift-fast {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-6vw, -3vh, 0); }
+}
+
+/* ── Layer 3: atmospheric shimmer ─────────────────────────────────── */
+/* Very slow breathing glow that makes the sky feel alive.             */
+.bg-shimmer {
+  z-index: 2;
+  background:
+    radial-gradient(
+      ellipse 80% 55% at 50% 36%,
+      rgba(217, 121, 168, 0.11),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 55% 42% at 18% 28%,
+      rgba(154, 108, 199, 0.1),
+      transparent 70%
+    );
+  animation: shimmer-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes shimmer-breathe {
+  from {
+    opacity: 0.6;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06) translate3d(1vw, -1.5vh, 0);
+  }
+}
+
+/* ── Layer 4: readability shade ───────────────────────────────────── */
+.bg-shade {
+  z-index: 3;
+  background:
+    radial-gradient(
+      ellipse 120% 70% at 50% 8%,
+      rgba(16, 8, 23, 0.12),
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 4, 13, 0.42) 0%,
+      rgba(8, 4, 13, 0.18) 38%,
+      rgba(8, 4, 13, 0.34) 74%,
+      rgba(8, 4, 13, 0.58) 100%
+    );
+}
+
+/* ── Layer 5: pink/purple ambient glows ───────────────────────────── */
+.bg-base {
+  z-index: 4;
+  background-image:
+    radial-gradient(
+      ellipse 90% 65% at 50% -12%,
+      rgba(73, 35, 79, 0.4),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 70% 55% at 12% 26%,
+      rgba(141, 55, 108, 0.22),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 62% 52% at 88% 30%,
+      rgba(73, 35, 79, 0.28),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 120% 90% at 50% 110%,
+      rgba(33, 16, 39, 0.5),
+      transparent 75%
+    );
+}
+
+.bg-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.bg-glow--pink {
+  top: -12%;
+  left: 6%;
+  width: clamp(14rem, 38vw, 30rem);
+  height: clamp(12rem, 32vw, 26rem);
+  background: radial-gradient(
+    circle,
+    rgba(217, 121, 168, 0.4),
+    rgba(217, 121, 168, 0) 70%
+  );
+  animation: drift-a 26s var(--ease-silk) infinite alternate;
+}
+
+.bg-glow--violet {
+  right: 4%;
+  bottom: -16%;
+  width: clamp(16rem, 44vw, 36rem);
+  height: clamp(14rem, 38vw, 32rem);
+  background: radial-gradient(
+    circle,
+    rgba(215, 185, 232, 0.24),
+    rgba(73, 35, 79, 0) 70%
+  );
+  animation: drift-b 32s var(--ease-silk) infinite alternate;
+}
+
+.bg-glow--gold {
+  top: 34%;
+  left: 46%;
+  width: clamp(9rem, 22vw, 16rem);
+  height: clamp(9rem, 22vw, 16rem);
+  background: radial-gradient(
+    circle,
+    rgba(232, 198, 139, 0.16),
+    rgba(232, 198, 139, 0) 70%
+  );
+  animation: drift-c 24s var(--ease-silk) infinite alternate;
+}
+
+@keyframes drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(4vw, 6vh, 0) scale(1.14); }
+}
+
+@keyframes drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to   { transform: translate3d(-5vw, -5vh, 0) scale(1); }
+}
+
+@keyframes drift-c {
+  from { transform: translate3d(-50%, 0, 0) scale(1); }
+  to   { transform: translate3d(-42%, -7vh, 0) scale(1.18); }
+}
+
+/* ── Layer 7: edge vignette ───────────────────────────────────────── */
+.bg-vignette {
+  z-index: 16;
+  box-shadow: inset 0 0 clamp(6rem, 18vw, 16rem) rgba(8, 4, 13, 0.82);
+}
+
+/* ── Fireworks canvas (z-index 20) is above stars (15) ─────────────── */
+/* ── Scene content lives at z-index 30 ─────────────────────────────── */
+.effects-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .bg-cloud--slow,
+  .bg-cloud--mid,
+  .bg-cloud--fast {
+    animation-duration: 180s; /* still moves, just barely */
+  }
+
+  .bg-shimmer {
+    animation-duration: 60s;
+  }
+
+  .bg-glow--pink,
+  .bg-glow--violet,
+  .bg-glow--gold {
+    animation: none;
+  }
+
+  .bg-photo {
+    transform: none; /* no scale reserve needed without drift */
+  }
+}
+
+/* ---------- Envelope ---------- */
+
+.envelope-float {
+  position: relative;
+  perspective: 1400px;
+  /* Keep the entire float container centred and prevent overflow on narrow screens */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.envelope-glow {
+  position: absolute;
+  inset: -14%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(217, 121, 168, 0.34),
+    rgba(141, 55, 108, 0.16) 45%,
+    transparent 72%
+  );
+  filter: blur(34px);
+  transition: opacity 320ms var(--ease-silk);
+  pointer-events: none;
+}
+
+.envelope {
+  position: relative;
+  /* Mobile-first: fills most of the viewport width; never overshoots edges. */
+  width: clamp(15rem, 82vw, 25rem);
+  max-width: calc(100vw - 2rem);
+  aspect-ratio: 8 / 5.4;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform-style: preserve-3d;
+}
+
+.envelope:focus {
+  outline: none;
+}
+
+.envelope:focus-visible .envelope-body {
+  box-shadow:
+    0 0 0 3px rgba(232, 198, 139, 0.85),
+    0 0 26px rgba(232, 198, 139, 0.45);
+}
+
+.envelope-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 30px 60px -18px rgba(8, 4, 13, 0.9),
+    0 10px 26px -10px rgba(33, 16, 39, 0.9),
+    inset 0 1px 0 rgba(243, 187, 209, 0.16);
+  transform-style: preserve-3d;
+}
+
+/* Back panel of the paper pocket */
+.envelope-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 8%,
+      rgba(8, 4, 13, 0.5),
+      transparent 70%
+    ),
+    linear-gradient(178deg, #6e2a54 0%, #5c2348 55%, #43162f 100%);
+  z-index: 1;
+}
+
+.envelope-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 247, 252, 0.028) 0px,
+    rgba(255, 247, 252, 0.028) 1px,
+    transparent 1px,
+    transparent 7px
+  );
+}
+
+/* Letter card that rises out of the pocket */
+.envelope-note {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 9%;
+  height: 88%;
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      ellipse 90% 30% at 50% 0%,
+      rgba(232, 198, 139, 0.16),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #fffaf5 0%, var(--color-ivory) 60%, #f7e7dc 100%);
+  box-shadow:
+    0 -8px 22px -10px rgba(8, 4, 13, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  z-index: 2;
+}
+
+.envelope-note::before,
+.envelope-note::after {
+  content: "";
+  position: absolute;
+  top: 14%;
+  height: 1px;
+  width: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(169, 107, 133, 0.4),
+    transparent
+  );
+}
+
+.envelope-note::before {
+  left: 8%;
+}
+
+.envelope-note::after {
+  right: 8%;
+  top: 20%;
+}
+
+.envelope-note--lift {
+  /* Rises in front of the mirrored open flap, as a real letter would. */
+  z-index: 6;
+}
+
+/* Front pocket: side folds meet at the centre */
+.envelope-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  clip-path: polygon(
+    0 0,
+    50% 56%,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% 104%,
+      rgba(255, 247, 252, 0.16),
+      transparent 62%
+    ),
+    linear-gradient(176deg, #a8437e 0%, #93365f 48%, #7c2a4e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 187, 209, 0.4),
+    inset 0 -14px 26px -14px rgba(8, 4, 13, 0.65);
+  z-index: 3;
+}
+
+.envelope-front::before,
+.envelope-front::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  pointer-events: none;
+}
+
+/* Left and right fold shading */
+.envelope-front::before {
+  left: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 247, 252, 0.12),
+    rgba(8, 4, 13, 0.28) 62%,
+    rgba(8, 4, 13, 0) 100%
+  );
+}
+
+.envelope-front::after {
+  right: 0;
+  background: linear-gradient(
+    -105deg,
+    rgba(255, 247, 252, 0.1),
+    rgba(8, 4, 13, 0.24) 62%,
+    rgba(8, 4, 13, 0) 100%
+  );
+}
+
+.envelope-front__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  clip-path: polygon(
+    0 0,
+    50% 56%,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(243, 187, 209, 0.22);
+}
+
+/* Triangular flap, hinged at its top edge */
+.envelope-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56%;
+  border-radius: 14px 14px 0 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0%;
+  background:
+    radial-gradient(
+      ellipse 70% 90% at 50% 0%,
+      rgba(255, 247, 252, 0.26),
+      transparent 58%
+    ),
+    linear-gradient(182deg, #c05a92 0%, #a8437e 52%, #93365f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(243, 187, 209, 0.55),
+    inset 0 -12px 24px -14px rgba(8, 4, 13, 0.7);
+  transform-style: preserve-3d;
+  z-index: 4;
+}
+
+/* Wax seal */
+.envelope-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -34%;
+  width: clamp(3.4rem, 13vw, 4.6rem);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: #6b1f3c;
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.55),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 68% 74%,
+      rgba(140, 84, 30, 0.4),
+      transparent 46%
+    ),
+    radial-gradient(circle, #f3d9a4 0%, var(--color-champagne) 52%, #b98d4e 100%);
+  box-shadow:
+    0 10px 22px -8px rgba(8, 4, 13, 0.85),
+    inset 0 -4px 10px rgba(140, 84, 30, 0.5),
+    inset 0 3px 8px rgba(255, 255, 255, 0.6);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.envelope-seal::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 9999px;
+  border: 1.5px dashed rgba(107, 31, 60, 0.4);
+}
+
+/* ---------- Envelope invitation button ---------- */
+
+.invite-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(0.25rem, 1.5vh, 0.75rem);
+}
+
+.invite-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  /* Minimum 48 px tap target height on mobile */
+  padding: clamp(0.9rem, 2.6vw, 0.85rem) clamp(1.4rem, 5vw, 1.9rem);
+  min-height: 48px;
+  min-width: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgba(232, 198, 139, 0.55);
+  background-image: linear-gradient(
+    180deg,
+    rgba(141, 55, 108, 0.55),
+    rgba(33, 16, 39, 0.8)
+  );
+  color: var(--color-champagne);
+  font-family: var(--font-body);
+  font-size: clamp(0.78rem, 2.4vw, 0.8rem);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  box-shadow:
+    0 12px 30px -14px rgba(8, 4, 13, 0.85),
+    inset 0 1px 0 rgba(255, 247, 252, 0.14);
+  transition:
+    transform 240ms var(--ease-silk),
+    box-shadow 240ms var(--ease-silk),
+    border-color 240ms var(--ease-silk),
+    opacity 240ms var(--ease-silk);
+}
+
+.invite-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(232, 198, 139, 0.9);
+  box-shadow:
+    0 16px 36px -14px rgba(8, 4, 13, 0.9),
+    0 0 24px rgba(232, 198, 139, 0.28),
+    inset 0 1px 0 rgba(255, 247, 252, 0.18);
+}
+
+.invite-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.invite-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(232, 198, 139, 0.85),
+    0 0 26px rgba(232, 198, 139, 0.4);
+}
+
+.invite-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Letter ---------- */
+
+.letter-scroll {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  /* Centres short letters vertically while long ones scroll from the top. */
+  margin-block: auto;
+}
+
+.letter-paper {
+  position: relative;
+  /* On narrow phones: use full width with minimal side padding. */
+  width: min(44rem, 100%);
+  margin-inline: auto;
+  /* Top padding leaves room for the stamp + corner hearts */
+  padding: clamp(2rem, 6vw, 4rem) clamp(1.1rem, 4.5vw, 3rem)
+    clamp(2rem, 5vw, 3rem);
+  border-radius: 10px;
+  color: #5a3a46;
+  background:
+    /* Warm top-centre champagne highlight */
+    radial-gradient(
+      ellipse 110% 28% at 50% 0%,
+      rgba(232, 198, 139, 0.14),
+      transparent 62%
+    ),
+    /* Soft blush glow bottom-right corner */
+    radial-gradient(
+      ellipse 55% 40% at 95% 100%,
+      rgba(217, 121, 168, 0.09),
+      transparent 70%
+    ),
+    /* Champagne corner top-left */
+    radial-gradient(
+      ellipse 42% 22% at 0% 0%,
+      rgba(232, 198, 139, 0.12),
+      transparent 68%
+    ),
+    linear-gradient(175deg, #fffdf8 0%, #fff8f2 42%, var(--color-ivory) 72%, #f8e8dd 100%);
+  box-shadow:
+    0 48px 96px -28px rgba(8, 4, 13, 0.92),
+    0 18px 40px -20px rgba(33, 16, 39, 0.78),
+    0 4px 12px -4px rgba(141, 55, 108, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 70px rgba(217, 121, 168, 0.05);
+  text-align: left;
+  /* Prevent the paper from overflowing the viewport width on small phones */
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* Paper grain + subtle ruled-line texture */
+.letter-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image:
+    /* Fine cross-hatch grain */
+    repeating-linear-gradient(
+      93deg,
+      rgba(169, 107, 133, 0.028) 0px,
+      rgba(169, 107, 133, 0.028) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    repeating-linear-gradient(
+      3deg,
+      rgba(169, 107, 133, 0.025) 0px,
+      rgba(169, 107, 133, 0.025) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+}
+
+/* Double champagne inner border — the "keepsake card" frame */
+.letter-paper::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(232, 198, 139, 0.42);
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 4px rgba(232, 198, 139, 0.12);
+  pointer-events: none;
+}
+
+/* ── Decorative corner hearts ────────────────────────────────────────── */
+/* Top-left and bottom-right SVG hearts drawn with ::before/::after on a
+   dedicated wrapper so they never overlap the inner border frame.         */
+.letter-corner-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.letter-corner-hearts::before,
+.letter-corner-hearts::after {
+  content: "♥";
+  position: absolute;
+  font-size: clamp(0.9rem, 3vw, 1.2rem);
+  color: rgba(217, 121, 168, 0.28);
+  line-height: 1;
+}
+
+.letter-corner-hearts::before {
+  top: clamp(0.55rem, 1.8vw, 0.85rem);
+  left: clamp(0.55rem, 1.8vw, 0.85rem);
+  animation: corner-pulse 4.2s ease-in-out infinite alternate;
+}
+
+.letter-corner-hearts::after {
+  bottom: clamp(0.55rem, 1.8vw, 0.85rem);
+  right: clamp(0.55rem, 1.8vw, 0.85rem);
+  animation: corner-pulse 4.2s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes corner-pulse {
+  from { opacity: 0.4; transform: scale(1); }
+  to   { opacity: 0.9; transform: scale(1.18); }
+}
+
+/* ── Greeting (Caveat handwriting) ──────────────────────────────────── */
+.letter-heading {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: clamp(1.9rem, 6.5vw, 3rem);
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  /* Warm deep-rose from the design palette */
+  color: #7a2452;
+  margin: 0 0 0.3rem;
+  /* Soft blush text-glow so it feels lit from within */
+  text-shadow:
+    0 0 18px rgba(217, 121, 168, 0.35),
+    0 2px 8px rgba(141, 55, 108, 0.18);
+}
+
+/* Thin champagne rule that visually separates the greeting from the body */
+.letter-heading-rule {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: clamp(0.65rem, 2vh, 1rem) 0 clamp(0.8rem, 2.5vh, 1.25rem);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(232, 198, 139, 0.6) 20%,
+    rgba(217, 121, 168, 0.5) 50%,
+    rgba(232, 198, 139, 0.6) 80%,
+    transparent 100%
+  );
+  border: none;
+  pointer-events: none;
+}
+
+/* ── Date chip ───────────────────────────────────────────────────────── */
+.letter-date {
+  display: block;
+  margin-bottom: clamp(1rem, 2.8vh, 1.7rem);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-muted-rose);
+}
+
+/* ── Body paragraphs ─────────────────────────────────────────────────── */
+.letter-paragraph {
+  font-size: clamp(1rem, 2.8vw, 1.14rem);
+  line-height: 1.9;
+  color: #5e3f4a;
+  margin: 0 0 clamp(0.95rem, 2.6vh, 1.4rem);
+  text-wrap: pretty;
+}
+
+/* The first paragraph ("So, Happy New Year! 🎊") gets a subtle blush
+   background box so it reads as a celebration callout. */
+.letter-paragraph:first-of-type {
+  display: inline-block;
+  width: 100%;
+  font-family: var(--font-hand);
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  font-weight: 600;
+  color: #8d2a58;
+  background:
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(217, 121, 168, 0.1), transparent 90%);
+  border-left: 3px solid rgba(217, 121, 168, 0.55);
+  padding: 0.5rem 0.9rem 0.5rem 0.75rem;
+  border-radius: 0 6px 6px 0;
+  margin-bottom: clamp(1.1rem, 3vh, 1.6rem);
+  line-height: 1.5;
+}
+
+.letter-paragraph:last-of-type {
+  /* "Happy New Year ulit, Kyla!" — give it extra weight visually */
+  font-family: var(--font-hand);
+  font-size: clamp(1.15rem, 3.6vw, 1.5rem);
+  font-weight: 600;
+  color: #7a2452;
+  margin-bottom: clamp(1.3rem, 3.5vh, 2rem);
+  text-shadow: 0 0 14px rgba(217, 121, 168, 0.28);
+}
+
+/* ── Closing and signature ───────────────────────────────────────────── */
+.letter-closing {
+  font-family: var(--font-body);
+  font-size: clamp(0.95rem, 2.6vw, 1.05rem);
+  font-style: italic;
+  color: #6d2a4b;
+  margin-bottom: 0.3rem;
+}
+
+.letter-signature {
+  font-family: var(--font-hand);
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  color: #8d376c;
+  line-height: 1.2;
+  /* Matching blush glow to echo the greeting */
+  text-shadow:
+    0 0 20px rgba(217, 121, 168, 0.3),
+    0 2px 10px rgba(141, 55, 108, 0.14);
+}
+
+/* ── Wax-seal stamp ──────────────────────────────────────────────────── */
+.letter-stamp {
+  position: absolute;
+  top: clamp(0.7rem, 2.6vw, 1.4rem);
+  right: clamp(0.7rem, 2.6vw, 1.4rem);
+  width: clamp(2.4rem, 7.5vw, 3.4rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  color: #6b1f3c;
+  background:
+    radial-gradient(
+      circle at 34% 30%,
+      rgba(255, 255, 255, 0.5),
+      transparent 44%
+    ),
+    radial-gradient(circle, #f3d9a4 0%, var(--color-champagne) 55%, #b98d4e 100%);
+  box-shadow:
+    0 8px 18px -8px rgba(8, 4, 13, 0.6),
+    inset 0 -3px 8px rgba(140, 84, 30, 0.5);
+}
+
+/* ── Closing ornament ────────────────────────────────────────────────── */
+.letter-ornament {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  color: rgba(141, 55, 108, 0.42);
+  margin-top: clamp(0.9rem, 2.5vh, 1.5rem);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .letter-corner-hearts::before,
+  .letter-corner-hearts::after {
+    animation: none;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-cloud--slow,
+  .bg-cloud--mid,
+  .bg-cloud--fast {
+    animation-duration: 180s;
+  }
+
+  .bg-shimmer {
+    animation-duration: 60s;
+  }
+
+  .bg-glow--pink,
+  .bg-glow--violet,
+  .bg-glow--gold {
+    animation: none;
+  }
+
+  .bg-photo {
+    transform: none;
+  }
+
+  .display-title {
+    filter: none;
+  }
+
+  .scene--intro {
+    cursor: default;
+  }
+}
